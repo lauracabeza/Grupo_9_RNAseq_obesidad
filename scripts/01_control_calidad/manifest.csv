@@ -1,1 +1,6 @@
-
+sample_id,group,R1,R2
+AbrahamSimpson,Obeso1,raw/AbrahamSimpson-FTO_R1.fastq,raw/AbrahamSimpson-GIPR_R2.fastq
+HomerSimpson,Obeso1,raw/HomerSimpson-FTO_R1.fastq,raw/HomerSimpson-GIPR_R2.fastq
+BartSimpson,Normopeso,raw/BartSimpson-DPP9_R1.fastq,raw/BartSimpson-FTO_R2.fastq
+LisaSimpson,Normopeso,raw/LisaSimpson-DPP9_R1.fastq,raw/LisaSimpson-FTO_R2.fastq
+MaggieSimpson,Normopeso,raw/MaggieSimpson-DPP9_R1.fastq,raw/MaggieSimpson-FTO_R2.fastq
