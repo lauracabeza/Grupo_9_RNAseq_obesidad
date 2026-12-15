@@ -1,1 +1,22 @@
-
+#Creación del entorno y activación
+conda create -n rnaseq_qc -c conda-forge -c bioconda python=3.12 fastqc multiqc fastp
+conda activate rnaseq_qc
+#Creación de las carpetas
+mkdir -p ~/RNAseq_Obeso1_Normopeso/{raw,fastqc_raw,multiqc_raw}
+#Copiar los fastq 
+cp *.fastq ~/RNAseq_Obeso1_Normopeso/raw/
+#Crear el manifest.csv
+cd ~/RNAseq_Obeso1_Normopeso
+nano manifest.csv
+sample_id,group,R1,R2
+AbrahamSimpson,Obeso1,raw/AbrahamSimpson-FTO_R1.fastq,raw/AbrahamSimpson-GIPR_R2.fastq
+HomerSimpson,Obeso1,raw/HomerSimpson-FTO_R1.fastq,raw/HomerSimpson-GIPR_R2.fastq
+BartSimpson,Normopeso,raw/BartSimpson-DPP9_R1.fastq,raw/BartSimpson-FTO_R2.fastq
+LisaSimpson,Normopeso,raw/LisaSimpson-DPP9_R1.fastq,raw/LisaSimpson-FTO_R2.fastq
+MaggieSimpson,Normopeso,raw/MaggieSimpson-DPP9_R1.fastq,raw/MaggieSimpson-FTO_R2.fastq
+#Ejecutar fasqc
+cd ~/RNAseq_Obeso1_Normopeso/raw
+fastqc *.fastq --outdir ../fastqc_raw --threads 4
+#Ejecutar multiqc
+cd ~/RNAseq_Obeso1_Normopeso
+multiqc fastqc_raw -o multiqc_raw
