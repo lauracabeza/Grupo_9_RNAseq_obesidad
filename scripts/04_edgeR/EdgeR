@@ -1,0 +1,164 @@
+# Con objeto de aportar argumentos que den peso al análisis realizado de los datos
+# por medio de DESeq2 o bien mostrar diferencias reseñables, llevamos a cabo
+# un análisis de los datos de trabajo por medio de EdgeR.
+
+# En primer lugar, definimos nuestro directorio de trabajo y cargamos los archivos 
+# con los que vamos a trabajar en R.
+Metadatos <- read.csv("Metadata.csv")
+Metadatos # Variable que define nuestro diseño experimental
+
+Conteos <- read.csv("Gene_counts.csv", row.names = 1, check.names = FALSE)
+Conteos # Utilizamos la función check.names como seguridad de que nuestros nombres
+# aparecidos en los archivos .csv se van a conservar.
+dim(Conteos)
+colnames(Conteos)
+head(Conteos)
+Longitudes <- read.csv("Gene_length.csv", row.names = 1, check.names = FALSE)
+Longitudes
+Abundancias <- read.csv("Gene_TPM.csv", row.names = 1, check.names = FALSE)
+Abundancias
+
+# Una vez cargados y ordenados para su correcta lectura, comenzamos a crear 
+# el objeto DGEList con el diseño experimental que queremos plantear.
+
+BiocManager::install("edgeR")
+library(edgeR)
+# Comprobamos que Conteos trabaja con números enteros, redondeando si es preciso
+# y comprobando por medio del valor absoluto que no existen desviaciones significativas
+# en los datos que se han recogido.
+sum(Conteos != round(Conteos))
+max(abs(Conteos - round(Conteos))) # Podemos asumir que todos los datos tienen
+# una desviación despreciable, pudiendo continuar con nuestro trabajo.
+# Como edgeR trabaja con distribución binomial negativa y con números enteros,
+# procedemos a elaborar una matriz que contenga los valores redondeados
+# del archivo Conteos.
+Matriz_Conteos <- as.matrix(round(Conteos))
+# A continuación, creamos los grupos en los que se deistribuyen
+# cada una de las muestras que se han tomado.
+Grupos <- factor(Metadatos$Condition, levels = c("Normopeso", "Obeso1"))
+table(Grupos)
+Grupos
+# Finalmente, creamos DGEList.
+dge_list <- DGEList(counts = Matriz_Conteos, group = Grupos)
+dge_list
+
+# Seguidamente, vamos a filtrar nuestros datos teniendo en cuenta los genes
+# menos expresados para evitar ruido en nuestro análisis.
+keep <- filterByExpr(dge_list)
+table(keep)
+# 37 genes han superado con éxito nuestro filtro. Aun así,
+# vamos a comprobarlo por medio del siguiente código.
+dge_list <- dge_list[keep, , keep.lib.sizes = FALSE]
+dim(dge_list)
+# A continuación, procedemos a normalizar con el método TMM
+dge_list <- normLibSizes(dge_list)
+dge_list$samples
+names(dge_list) # Observamos que sólo se aprecian cambios a nivel de
+# factores de normalización. Los tamaños de librerías prácticamente
+# se mantienen.
+
+# A continuación, comenzamos con la etapa de dispersión estimada de 
+# nuestros datos de trabajo.
+Design <- model.matrix(~ Grupos)
+Design
+# Intercept constituye los valores base (siendo Normopeso nuestra referencia).
+# De ahí, que en Abraham y Homer se tenga valor 1 (de expresión en Obeso1) y de 0 en el resto
+# (Normopeso: Lisa, Bart y Maggie).
+dge_list <- estimateDisp(dge_list, Design)
+names(dge_list)
+# Podemos afirmar que existe una variabilidad casi nula entre los genes objeto
+# de nuestro estudio, apreciando una dispersión apreciable en MC4R, explicable
+# en base a esa similitud en los valores que hace que cualquier diferencia,
+# por pequeña que sea, destaque.
+
+# Una vez hecho esto, procedemos a aplicar los requisitos que necesita
+# edgeR para realizar el análisis: modelo lineal generalizado, distribución
+# binomial negativa y la dispersión del paso anterior.
+fit <- glmQLFit(dge_list, Design)
+qlf <- glmQLFTest(fit, coef = 2)
+res_sig <- topTags(qlf, n = Inf)
+head(res_sig$table, 12)
+# Cabe destacar que el valor de logFC es indicativo de una mayor o menor expresión
+# de nuestros genes objeto de estudio. Por otra parte, es interesante resaltar también
+# el parámetro logCPM como el valor medio de expresión del gen.
+# Seguidamente, aplicamos el siguiente código para distinguir entre genes con una
+# mayor y menor expresión.
+summary(decideTests(qlf))
+
+# Comenzamos con la generación de distintos gráficos con los
+# que poder visualizar nuestros datos. 
+# Dado que ggplot esta instalado, sólo debemos instalar el paquete
+# ggrepel, con el que evitaremos la superposición de las etiquetas de los genes.
+install.packages("ggrepel")
+# Seguidamente, preparamos los datos para poder visualizarlos en el gráfico.
+Tabla_ggr <- res_sig$table
+Tabla_ggr
+Tabla_ggr$gen <- rownames(Tabla_ggr)
+Tabla_ggr$gen
+Tabla_ggr$estado <- "No significativo"
+Tabla_ggr$estado
+Tabla_ggr$estado[Tabla_ggr$FDR < 0.05 & Tabla_ggr$logFC > 0] <- "Sobreexpresado en Obeso1"
+Tabla_ggr$estado[Tabla_ggr$FDR < 0.05 & Tabla_ggr$logFC < 0] <- "Infraexpresado en Obeso1"
+table(Tabla_ggr$estado)
+#Introducimos el código para elaborar el gráfico mediante ggplot2.
+library(ggplot2)
+library(ggrepel)
+plot_1 <- ggplot(Tabla_ggr, aes(x = logFC, y = -log10(FDR), colour = estado)) +
+  geom_point(size = 3) +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed") +
+  geom_text_repel(data = subset(Tabla_ggr, FDR < 0.1), aes(label = gen),
+                  size = 3.5, show.legend = FALSE, max.overlaps = Inf) +
+  scale_colour_manual(values = c("Sobreexpresado en Obeso1" = "#C0392B",
+                                 "Infraexpresado en Obeso1" = "#2471A3",
+                                 "No significativo"         = "grey60")) +
+  labs(title = "Volcano plot: Obeso1 vs Normopeso (edgeR)",
+       x = "log2 Fold Change", y = "-log10(FDR)", colour = NULL) +
+  theme_minimal()
+
+print(plot_1)
+# Continuamos elaborando el siguiente gráfico con Pheatmap.
+library(pheatmap)
+# Represetamos los Genes significativos (FDR < 0.05), sacados de la tabla
+# de resultados significativos.
+Genes_sig <- rownames(res_sig$table)[res_sig$table$FDR < 0.05]
+Genes_sig
+# Normalizamos
+Logcpm <- cpm(dge_list, log = TRUE)
+round(Logcpm[Genes_sig, ], 2)
+# Establecemos el grupo de cada muestra.
+anot <- data.frame(Grupo = Grupos, row.names = colnames(dge_list))
+colores_anot <- list(Grupo = c(Normopeso = "#7FB3D5", Obeso1 = "#E59866"))
+# El heatmap
+pheatmap(Logcpm[Genes_sig, ],
+         scale = "row",
+         annotation_col = anot,
+         annotation_colors = colores_anot,
+         cluster_rows = TRUE,
+         cluster_cols = TRUE,
+         main = "Genes DE (edgeR, FDR < 0.05): log2 CPM escalado por gen",
+         filename = "heatmap_edgeR.png", width = 7, height = 5.5)
+
+# Concluimos con la elaboración del gráfico aplicando MDS.
+library(edgeR)
+library(ggplot2)
+library(ggrepel)
+MDS <- plotMDS(dge_list, plot = FALSE)
+Tabla_MDS <- data.frame(muestra = sub("Simpson", "", colnames(dge_list)),
+                        Dim1    = MDS$x,
+                        Dim2    = MDS$y,
+                        Grupo   = Grupos)
+Tabla_MDS
+var1 <- round(MDS$var.explained[1] * 100, 1)
+var2 <- round(MDS$var.explained[2] * 100, 1)
+plot_MDS <- ggplot(Tabla_MDS, aes(x = Dim1, y = Dim2, colour = Grupo)) +
+  geom_point(size = 4) +
+  geom_text_repel(aes(label = muestra), size = 4, show.legend = FALSE,
+                  box.padding = 0.8, max.overlaps = Inf) +
+  scale_colour_manual(values = c(Normopeso = "#2471A3", Obeso1 = "#C0392B")) +
+  labs(title = "MDS: Obeso1 vs Normopeso (edgeR)",
+       x = paste0("Dimensión 1 (", var1, " %)"),
+       y = paste0("Dimensión 2 (", var2, " %)")) +
+  theme_minimal()
+
+print(plot_MDS)
+ggsave("MDS_edgeR.png", plot_MDS, width = 7, height = 5.5, dpi = 150)
