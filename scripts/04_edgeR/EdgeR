@@ -162,3 +162,36 @@ plot_MDS <- ggplot(Tabla_MDS, aes(x = Dim1, y = Dim2, colour = Grupo)) +
 
 print(plot_MDS)
 ggsave("MDS_edgeR.png", plot_MDS, width = 7, height = 5.5, dpi = 150)
+
+# A continuación, procedemos a comparar los análisis efectuados por medio
+# de ambas metodologías: DESeq2 y edgeR. para ello, construimos un 
+# Diagrama de Venn.
+install.packages("VennDiagram")
+library(VennDiagram)
+write.csv(res_sig$table, "resultados_edgeR.csv")
+edger  <- read.csv("resultados_edgeR.csv", row.names = 1)
+deseq2 <- read.csv("DESeq2_resultados_completos.csv")
+rownames(deseq2) <- deseq2$gen
+genes_edgeR  <- rownames(edger)[edger$FDR < 0.05]
+genes_DESeq2 <- deseq2$gen[deseq2$pvalue < 0.05 & abs(deseq2$log2FoldChange) > 1]
+intersect(genes_edgeR, genes_DESeq2)   # comunes a los dos   -> LEPR, MC4R
+setdiff(genes_edgeR, genes_DESeq2)     # solo en edgeR       -> PCSK1, POMC, SH2B1, BDNF, CADM2, LEP, NTRK2
+setdiff(genes_DESeq2, genes_edgeR)     # solo en DESeq2      -> ninguno
+venn <- venn.diagram(
+  x = list(edgeR = genes_edgeR, DESeq2 = genes_DESeq2),
+  filename = NULL,
+  fill = c("#E59866", "#7FB3D5"),
+  alpha = 0.6,
+  cex = 2,
+  cat.cex = 1.6,
+  cat.pos = c(-20, 20),
+  euler.d = FALSE,
+  scaled = FALSE,
+  main = "Genes DE: edgeR vs DESeq2",
+  main.cex = 1.5)
+grid.newpage()
+grid.draw(venn)
+graphics.off()          # 1. Cierre de todos los gráficos abiertos
+exists("venn")          # 2. ¿Se creó el objeto del diagrama? Debe decir TRUE
+grid.newpage()          # 3. Limpia el panel Plots
+grid.draw(venn)
