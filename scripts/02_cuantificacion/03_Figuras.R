@@ -1,4 +1,9 @@
-
+# Crear directorio de figuras
+dir.create(
+    "figuras/cuantificacion",
+    recursive = TRUE,
+    showWarnings = FALSE
+)
 # Figura 1. Sincronizacion de lecturas paired-end
 
 # Datos obtenidos experimentalmente
@@ -16,7 +21,7 @@ datos <- rbind(antes, despues)
 
 # Guardar figura en alta resolucion
 png(
-    "Datos_Paso2/Figuras/Figura1_Sincronizacion.png",
+    "figuras/cuantificacion/Figura1_Sincronizacion.png",
     width = 2400,
     height = 1500,
     res = 300
@@ -80,7 +85,7 @@ mapeados <- c(1256, 1256, 1264, 1256, 1264)
 procesados <- recuperadas
 
 png(
-    "Datos_Paso2/Figuras/Figura2_Cuantificacion.png",
+    "figuras/cuantificacion/Figura2_Cuantificacion.png",
     width = 3000,
     height = 1400,
     res = 300
