@@ -1,0 +1,50 @@
+Muestra: AbrahamSimpson
+  "num_valid_targets": 679,
+  "num_processed": 1256,
+  "num_mapped": 1256,
+  "num_dovetail_fragments": 217,
+  "percent_mapped": 100.0,
+  "num_orphan": 224,
+  "em_converged": true,
+  "detected_library_type": "ISF",
+------------------------
+Muestra: HomerSimpson
+  "num_valid_targets": 679,
+  "num_processed": 1256,
+  "num_mapped": 1256,
+  "num_dovetail_fragments": 199,
+  "percent_mapped": 100.0,
+  "num_orphan": 203,
+  "em_converged": true,
+  "detected_library_type": "ISF",
+------------------------
+Muestra: BartSimpson
+  "num_valid_targets": 679,
+  "num_processed": 1264,
+  "num_mapped": 1264,
+  "num_dovetail_fragments": 193,
+  "percent_mapped": 100.0,
+  "num_orphan": 195,
+  "em_converged": true,
+  "detected_library_type": "ISF",
+------------------------
+Muestra: LisaSimpson
+  "num_valid_targets": 679,
+  "num_processed": 1256,
+  "num_mapped": 1256,
+  "num_dovetail_fragments": 167,
+  "percent_mapped": 100.0,
+  "num_orphan": 170,
+  "em_converged": true,
+  "detected_library_type": "ISF",
+------------------------
+Muestra: MaggieSimpson
+  "num_valid_targets": 679,
+  "num_processed": 1264,
+  "num_mapped": 1264,
+  "num_dovetail_fragments": 124,
+  "percent_mapped": 100.0,
+  "num_orphan": 126,
+  "em_converged": true,
+  "detected_library_type": "ISF",
+------------------------
