@@ -480,7 +480,7 @@ grafico_final <- (
 # 15. EXPORTACIÓN DE LA FIGURA FINAL
 # ============================================================
 
-archivo_final <- file.path("\\\\wsl.localhost\\Ubuntu\\home\\jbuzon\\RNAseq_Obesidad\"EnriquecimientoFuncional.png")
+archivo_final <- file.path("\\\\wsl.localhost\\Ubuntu\\home\\jbuzon\\RNAseq_Obesidad\EnriquecimientoFuncional.png")
 
 ggplot2::ggsave(
   filename = archivo_final,
