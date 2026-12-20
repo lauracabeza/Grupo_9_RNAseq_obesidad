@@ -189,9 +189,28 @@ venn <- venn.diagram(
   scaled = FALSE,
   main = "Genes DE: edgeR vs DESeq2",
   main.cex = 1.5)
-grid.newpage()
+grid.newpage() # Recurso alternativo para obtener y descargar el gráfico restante
 grid.draw(venn)
 graphics.off()          # 1. Cierre de todos los gráficos abiertos
 exists("venn")          # 2. ¿Se creó el objeto del diagrama? Debe decir TRUE
 grid.newpage()          # 3. Limpia el panel Plots
 grid.draw(venn)
+
+# Creación de carpetas y archivos más reseñables del desrrollo del 
+# análisis edgeR.
+
+# 1. Crear las carpetas (si ya existen, no pasa nada)
+dir.create("Resultados/edgeR/Figuras", recursive = TRUE, showWarnings = FALSE)
+
+# 2. Resultados completos: los 37 genes
+write.csv(res_sig$table, "Resultados/edgeR/edgeR_resultados_completos.csv")
+
+# 3. Solo los significativos (FDR < 0,05)
+write.csv(subset(res_sig$table, FDR < 0.05),
+          "Resultados/edgeR/edgeR_genes_significativos.csv")
+
+# 4. Expresión normalizada (log2 CPM con TMM), la del heatmap
+write.csv(round(Logcpm, 3), "Resultados/edgeR/edgeR_logCPM_normalizados.csv")
+
+# 5. Versiones de R y de los paquetes
+writeLines(capture.output(sessionInfo()), "Resultados/edgeR/edgeR_sessionInfo.txt")
