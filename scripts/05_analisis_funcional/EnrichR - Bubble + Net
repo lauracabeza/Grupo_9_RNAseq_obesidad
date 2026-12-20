@@ -1,0 +1,493 @@
+# ============================================================
+# 1. INSTALACIÓN Y CARGA DE PAQUETES
+# ============================================================
+
+paquetes <- c("enrichR", "dplyr", "tidyr", "ggplot2", "stringr", "igraph", "ggraph", "ggrepel", "patchwork", "scales")
+
+# Instalar únicamente los paquetes que no estén disponibles
+for (paquete in paquetes) {
+  if (!requireNamespace(paquete, quietly = TRUE)) {
+    install.packages(paquete)
+  }
+}
+
+library(enrichR)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(stringr)
+library(igraph)
+library(ggraph)
+library(ggrepel)
+library(patchwork)
+library(scales)
+
+
+
+# ============================================================
+# 2. SELECCIÓN DE LOS GENES
+# ============================================================
+
+# Lista de genes candidatos relacionados con la obesidad seleccionado a partir de los análisis de expresión diferencial realizados previamente.
+
+genes <- c("LEPR", "SH2B1", "PCSK1", "POMC", "MC4R", "NTRK2", "LEP", "BDNF", "CADM2")
+
+
+
+# ============================================================
+# 3. SELECCIÓN DE LAS BASES DE DATOS
+# ============================================================
+
+bases_disponibles <- enrichR::listEnrichrDbs()
+
+bibliotecas <- c(
+  "GO_Biological_Process_2026",
+  "GO_Molecular_Function_2026",
+  "KEGG_2026",
+  "Reactome_Pathways_2024"
+)
+
+
+
+# ============================================================
+# 4. ENRIQUECIMIENTO FUNCIONAL CON ENRICHR
+# ============================================================
+
+resultados_enrichr <- enrichR::enrichr(
+  genes,
+  bibliotecas
+)
+
+
+
+# ============================================================
+# 5. ORGANIZACIÓN DE LOS RESULTADOS
+# ============================================================
+
+# Unimos los resultados de las cuatro bibliotecas en una única tabla para poder analizarlos y representarlos conjuntamente.
+
+resultados <- dplyr::bind_rows(
+  lapply(names(resultados_enrichr), function(base) {
+    tabla <- resultados_enrichr[[base]]
+    tabla$Biblioteca <- base
+    tabla
+  })
+)
+
+# Convertir el valor p ajustado a formato numérico
+resultados$Adjusted.P.value <- as.numeric(
+  resultados$Adjusted.P.value
+)
+
+# Seleccionar únicamente los términos estadísticamente significativos después de corregir por comparaciones múltiples.
+
+resultados_significativos <- resultados %>%
+  dplyr::filter(
+    !is.na(Adjusted.P.value),
+    Adjusted.P.value < 0.05
+  ) %>%
+  dplyr::mutate(
+
+    # Transformación para representar la significación:
+    # cuanto mayor sea el valor, mayor será la significación.
+    Significacion = -log10(
+      pmax(Adjusted.P.value, .Machine$double.xmin)
+    ),
+
+    # Overlap indica cuántos genes de nuestra lista aparecen en el término funcional respecto al total de genes de entrada.
+    # Por ejemplo, 3/9 significa que aparecen tres genes de los nueve.
+    Numero_genes = as.numeric(
+      sub("/.*", "", as.character(Overlap))
+    ),
+
+    # Proporción de genes de nuestra lista presentes en el término.
+    Proporcion_genes = Numero_genes / length(genes)
+  )
+
+
+
+# ============================================================
+# 6. SELECCIÓN DE LOS TÉRMINOS MÁS SIGNIFICATIVOS
+# ============================================================
+
+top_resultados <- resultados_significativos %>%
+  dplyr::group_by(Biblioteca) %>%
+  dplyr::arrange(Adjusted.P.value, .by_group = TRUE) %>%
+  dplyr::slice_head(n = 10) %>%
+  dplyr::ungroup()
+
+
+
+# ============================================================
+# 7. PREPARACIÓN DE LAS ETIQUETAS
+# ============================================================
+
+etiquetas_bibliotecas <- c(
+  "GO_Molecular_Function_2026" = "GO: Molecular Function",
+  "GO_Biological_Process_2026" = "GO: Biological Process",
+  "KEGG_2026" = "KEGG",
+  "Reactome_Pathways_2024" = "Reactome"
+)
+
+top_resultados <- top_resultados %>%
+  dplyr::mutate(
+
+    Biblioteca = factor(
+      Biblioteca,
+      levels = names(etiquetas_bibliotecas),
+      labels = etiquetas_bibliotecas
+    ),
+    Term_wrap = stringr::str_wrap(Term, width = 40)
+  )
+
+
+
+# ============================================================
+# 8. GRÁFICO DE BURBUJAS DEL ENRIQUECIMIENTO FUNCIONAL
+# ============================================================
+
+grafico_burbujas <- ggplot(
+  top_resultados,
+  aes(
+    x = Proporcion_genes,
+    y = reorder(Term_wrap, Significacion),
+    size = Numero_genes,
+    color = Significacion
+  )
+) +
+  geom_point(alpha = 0.85) +
+  facet_wrap(
+    ~Biblioteca,
+    scales = "free_y",
+    ncol = 2
+  ) +
+  scale_color_gradient(
+    low = "#56B1F7",
+    high = "#B2182B",
+    name = expression(-log[10]("FDR"))
+  ) +
+  scale_size_continuous(
+    range = c(3, 9),
+    name = "Número de genes"
+  ) +
+  labs(
+    title = "Enriquecimiento funcional",
+    x = "Proporción de genes",
+    y = NULL
+  ) +
+  theme_classic(base_size = 11) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 14,
+      hjust = 0.5
+    ),
+    strip.background = element_rect(
+      fill = "grey90",
+      color = "grey50"
+    ),
+    strip.text = element_text(
+      face = "bold",
+      size = 10
+    ),
+    axis.text.y = element_text(
+      size = 8,
+      color = "black"
+    ),
+    axis.text.x = element_text(
+      color = "black"
+    ),
+    axis.title.x = element_text(
+      face = "bold"
+    ),
+    legend.position = "right",
+    panel.spacing = unit(1.2, "lines")
+  )
+
+
+
+# ============================================================
+# 9. CONSTRUCCIÓN DE LA RED GENES-FUNCIONES
+# ============================================================
+
+relaciones <- top_resultados %>%
+  tidyr::separate_rows(
+    Genes,
+    sep = "[;,]"
+  ) %>%
+  dplyr::mutate(
+    Genes = stringr::str_trim(Genes)
+  ) %>%
+  dplyr::filter(
+    Genes %in% genes
+  ) %>%
+  dplyr::mutate(
+    ID_Ruta = paste0("Ruta_", dplyr::row_number()),
+    ID_Gen = paste0("Gen_", Genes)
+  )
+
+aristas <- relaciones %>%
+  dplyr::transmute(
+    from = ID_Ruta,
+    to = ID_Gen
+  ) %>%
+  dplyr::distinct()
+
+
+
+# ============================================================
+# 10. DEFINICIÓN DE LOS NODOS
+# ============================================================
+
+# Primero creamos los nodos correspondientes a las rutas. 
+
+nodos_rutas <- relaciones %>%
+  dplyr::distinct(
+    ID_Ruta,
+    Term,
+    Biblioteca,
+    Significacion
+  ) %>%
+  dplyr::mutate(
+    name = ID_Ruta,
+    Tipo = "Ruta",
+    Etiqueta = paste0(
+      "[",
+      dplyr::case_when(
+        Biblioteca == "GO_Molecular_Function_2026" ~ "GO MF",
+        Biblioteca == "GO_Biological_Process_2026" ~ "GO BP",
+        Biblioteca == "KEGG_2026" ~ "KEGG",
+        Biblioteca == "Reactome_Pathways_2024" ~ "Reactome",
+        TRUE ~ Biblioteca
+      ),
+      "] ",
+      stringr::str_wrap(Term, width = 35)
+    )
+  ) %>%
+  dplyr::select(
+    name,
+    Tipo,
+    Etiqueta,
+    Significacion
+  )
+
+nodos_genes <- relaciones %>%
+  dplyr::distinct(Genes) %>%
+  dplyr::mutate(
+    name = paste0("Gen_", Genes),
+    Tipo = "Gen",
+    Etiqueta = Genes,
+    Significacion = NA_real_
+  ) %>%
+  dplyr::select(
+    name,
+    Tipo,
+    Etiqueta,
+    Significacion
+  )
+
+nodos <- dplyr::bind_rows(
+  nodos_rutas,
+  nodos_genes
+)
+
+
+
+# ============================================================
+# 11. CREACIÓN DEL GRAFO
+# ============================================================
+
+# igraph permite construir una red a partir de los nodos y las conexiones que hemos definido anteriormente.
+
+red <- igraph::graph_from_data_frame(
+  d = aristas,
+  directed = FALSE,
+  vertices = nodos
+)
+
+
+
+# ============================================================
+# 12. DISTRIBUCIÓN ESPACIAL DE LOS NODOS
+# ============================================================
+
+# Utilizamos Fruchterman-Reingold para que los nodos puedan visualizarse mejor
+# La semilla permite mantener una distribución reproducible.
+
+set.seed(123)
+
+layout_red <- ggraph::create_layout(
+  red,
+  layout = "fr",
+  niter = 30000
+)
+
+
+
+# ============================================================
+# 13. REPRESENTACIÓN DE LA RED
+# ============================================================
+
+grafico_red <- ggraph(layout_red) +
+
+  # Conexiones entre genes y funciones
+  geom_edge_link(
+    color = "grey55",
+    alpha = 0.38,
+    linewidth = 0.35
+  ) +
+
+  # Nodos correspondientes a las rutas funcionales
+  geom_node_point(
+    data = function(x) {
+      dplyr::filter(x, Tipo == "Ruta")
+    },
+    aes(
+      size = Significacion,
+      fill = Tipo
+    ),
+    shape = 21,
+    color = "#174A70",
+    stroke = 0.8
+  ) +
+
+  # Nodos correspondientes a los genes
+  geom_node_point(
+    data = function(x) {
+      dplyr::filter(x, Tipo == "Gen")
+    },
+    aes(fill = Tipo),
+    shape = 21,
+    size = 7,
+    color = "#806B00",
+    stroke = 0.9
+  ) +
+
+  # Etiquetas de los genes
+  geom_node_text(
+    data = function(x) {
+      dplyr::filter(x, Tipo == "Gen")
+    },
+    aes(label = Etiqueta),
+    size = 2.6,
+    fontface = "bold",
+    color = "black"
+  ) +
+
+  # Etiquetas de las rutas funcionales
+  geom_node_text(
+    data = function(x) {
+      dplyr::filter(x, Tipo == "Ruta")
+    },
+    aes(label = Etiqueta),
+    repel = TRUE,
+    size = 2.35,
+    color = "black",
+    box.padding = 0.65,
+    point.padding = 0.5,
+    force = 2,
+    force_pull = 0.5,
+    max.overlaps = Inf,
+    min.segment.length = 0,
+    segment.color = "grey55",
+    segment.alpha = 0.65,
+    segment.linewidth = 0.25
+  ) +
+
+  scale_fill_manual(
+    values = c(
+      "Ruta" = "#377EB8",
+      "Gen" = "#FFD92F"
+    ),
+    name = "Tipo de nodo"
+  ) +
+
+  scale_size_continuous(
+    range = c(3, 8),
+    name = expression(-log[10]("FDR"))
+  ) +
+
+  labs(
+    title = "Red de genes y funciones",
+    subtitle = "Relaciones entre genes candidatos y términos enriquecidos"
+  ) +
+
+  theme_void(base_size = 11) +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 14,
+      hjust = 0.5
+    ),
+
+    plot.subtitle = element_text(
+      size = 10,
+      hjust = 0.5,
+      color = "grey35"
+    ),
+
+    legend.position = "right",
+
+    legend.title = element_text(
+      face = "bold"
+    )
+  )
+
+
+# ============================================================
+# 14. COMBINACIÓN DE LOS DOS GRÁFICOS
+# ============================================================
+
+grafico_final <- (
+  grafico_burbujas +
+  grafico_red
+) +
+  patchwork::plot_layout(
+    widths = c(1.15, 1),
+    guides = "keep"
+  ) +
+  patchwork::plot_annotation(
+    title = "Enriquecimiento funcional de genes asociados a obesidad",
+    subtitle = "Análisis de los nueve genes candidatos mediante Enrichr",
+    caption = paste(
+      "Se representan términos con FDR < 0,05.",
+      "En los paneles de burbujas, el tamaño indica el número de genes",
+      "y el color representa -log10 del FDR.",
+      "En la red, los nodos conectan genes con funciones enriquecidas."
+    ),
+    theme = theme(
+      plot.title = element_text(
+        face = "bold",
+        size = 17,
+        hjust = 0.5
+      ),
+      plot.subtitle = element_text(
+        size = 11,
+        hjust = 0.5
+      ),
+      plot.caption = element_text(
+        size = 8,
+        color = "grey35",
+        hjust = 0
+      )
+    )
+  )
+
+
+
+# ============================================================
+# 15. EXPORTACIÓN DE LA FIGURA FINAL
+# ============================================================
+
+archivo_final <- file.path("\\\\wsl.localhost\\Ubuntu\\home\\jbuzon\\RNAseq_Obesidad\"EnriquecimientoFuncional.png")
+
+ggplot2::ggsave(
+  filename = archivo_final,
+  plot = grafico_final,
+  width = 18,
+  height = 12,
+  units = "in",
+  dpi = 300,
+  bg = "white"
+)
