@@ -7,8 +7,8 @@
 
 set -euo pipefail
 
-REF="Datos_Profesor/TallerGrupal_Ficheros"
-OUT="Datos_Paso2"
+REF="data/raw"
+OUT="results/02_cuantificacion"
 
 MUESTRAS=(AbrahamSimpson HomerSimpson BartSimpson LisaSimpson MaggieSimpson)
 
@@ -20,10 +20,10 @@ mkdir -p "$OUT/Identificadores"
 
 for muestra in "${MUESTRAS[@]}"
 do
-    seqkit seq -n -i "$REF/Fastqs/${muestra}_R1.fastq.gz" |
+    seqkit seq -n -i "$REF/${muestra}_R1.fastq.gz" |
         sed 's/\/1$//' > "$OUT/Identificadores/${muestra}_R1_ids.txt"
 
-    seqkit seq -n -i "$REF/Fastqs/${muestra}_R2.fastq.gz" |
+    seqkit seq -n -i "$REF/${muestra}_R2.fastq.gz" |
         sed 's/\/2$//' > "$OUT/Identificadores/${muestra}_R2_ids.txt"
 
     echo "Muestra: $muestra"
@@ -49,8 +49,8 @@ for muestra in "${MUESTRAS[@]}"
 do
     seqkit pair \
         --id-regexp '^(\S+)/[12]$' \
-        -1 "$REF/Fastqs/${muestra}_R1.fastq.gz" \
-        -2 "$REF/Fastqs/${muestra}_R2.fastq.gz" \
+        -1 "$REF/${muestra}_R1.fastq.gz" \
+        -2 "$REF/${muestra}_R2.fastq.gz" \
         -O "$OUT/Fastqs_sincronizados" \
         --save-unpaired
 done
