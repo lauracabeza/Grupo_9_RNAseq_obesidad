@@ -1,0 +1,11 @@
+file                                                         format  type  num_seqs  sum_len  min_len  avg_len  max_len
+Datos_Paso2/Fastqs_sincronizados/AbrahamSimpson_R1.fastq.gz  FASTQ   DNA      1,256  189,656      151      151      151
+Datos_Paso2/Fastqs_sincronizados/AbrahamSimpson_R2.fastq.gz  FASTQ   DNA      1,256  189,656      151      151      151
+Datos_Paso2/Fastqs_sincronizados/BartSimpson_R1.fastq.gz     FASTQ   DNA      1,264  190,864      151      151      151
+Datos_Paso2/Fastqs_sincronizados/BartSimpson_R2.fastq.gz     FASTQ   DNA      1,264  190,864      151      151      151
+Datos_Paso2/Fastqs_sincronizados/HomerSimpson_R1.fastq.gz    FASTQ   DNA      1,256  189,656      151      151      151
+Datos_Paso2/Fastqs_sincronizados/HomerSimpson_R2.fastq.gz    FASTQ   DNA      1,256  189,656      151      151      151
+Datos_Paso2/Fastqs_sincronizados/LisaSimpson_R1.fastq.gz     FASTQ   DNA      1,256  189,656      151      151      151
+Datos_Paso2/Fastqs_sincronizados/LisaSimpson_R2.fastq.gz     FASTQ   DNA      1,256  189,656      151      151      151
+Datos_Paso2/Fastqs_sincronizados/MaggieSimpson_R1.fastq.gz   FASTQ   DNA      1,264  190,864      151      151      151
+Datos_Paso2/Fastqs_sincronizados/MaggieSimpson_R2.fastq.gz   FASTQ   DNA      1,264  190,864      151      151      151

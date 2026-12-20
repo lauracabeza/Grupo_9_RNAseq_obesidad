@@ -1,0 +1,26 @@
+{
+  "read_files": [
+    "Datos_Paso2/Fastqs_sincronizados/BartSimpson_R1.fastq.gz",
+    "Datos_Paso2/Fastqs_sincronizados/BartSimpson_R2.fastq.gz"
+  ],
+  "expected_format": "ISF",
+  "compatible_fragment_ratio": 1.0,
+  "num_compatible_fragments": 1264,
+  "num_incompatible_fragments": 0,
+  "num_assigned_fragments": 1264,
+  "num_frags_with_concordant_consistent_mappings": 1069,
+  "num_frags_with_inconsistent_or_orphan_mappings": 201,
+  "strand_mapping_bias": 1.0,
+  "IU": 0,
+  "ISF": 1069,
+  "ISR": 0,
+  "OU": 0,
+  "OSF": 0,
+  "OSR": 0,
+  "MU": 0,
+  "MSF": 0,
+  "MSR": 0,
+  "U": 0,
+  "SF": 166,
+  "SR": 35
+}
