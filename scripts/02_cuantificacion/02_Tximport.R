@@ -7,8 +7,8 @@ library(tximport)
 
 # 1. Definir rutas
 
-ref <- "Datos_Profesor/TallerGrupal_Ficheros"
-out <- "Datos_Paso2/Tximport_results"
+ref <- "data/raw"
+out <- "results/02_cuantificacion/Tximport_results"
 
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 
@@ -31,7 +31,7 @@ muestras <- c(
 )
 
 files <- file.path(
-    "Datos_Paso2/Salmon_results",
+    "results/02_cuantificacion/Salmon_results",
     muestras,
     "quant.sf"
 )
