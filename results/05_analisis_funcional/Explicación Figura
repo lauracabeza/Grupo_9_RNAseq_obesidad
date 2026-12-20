@@ -1,0 +1,12 @@
+Figura X. Análisis de enriquecimiento funcional de los genes obtenidos a partir de los análisis 
+diferenciales obtenidos por DESeq2 y edgeR. Se han realizado cuatro diagramas de burbujas  utilizando
+cuatro bases de datos: Gene ontology_Molecular Function (Superior Izquierda), Gene Ontology_Biological 
+Process (Superior Centro), KEGG (Inferior Izquierda) y Reactome (Inferior Centro). Se han representado 
+las 10 referencias de funciones y rutas con mayor p-valor ajustado. El tamaño de las burbujas representan
+el numéro de genes asociados a dicha función o ruta y el color indica en una escala de morado a amarillo
+el nivel de significancia con el que se ajusta dicha función o rutas a los genes expresado como 
+–log10(p-valor ajustado). A la derecha se representa la interacción de entre los genes con las refefrencia
+en las cuatro bases de datos descritas. En amarillo se representan los nueve genes estudiados en los 
+análisis diferenciales realizados con DESeq2 y edgeR y en azul las referencias obtenidas por las diferentes
+bases de datos utilizadas. El tamaño de los circulos representa el nivel de significancia con el que se 
+ajusta dicha función o rutas a los genes expresado como –log10(p-valor ajustado).
