@@ -100,7 +100,6 @@ Los scripts se escribieron con distintas carpetas de trabajo, así que antes de 
 |---|---|
 | `01_Salmon.sh` | FASTQ en `Datos_Profesor/TallerGrupal_Ficheros/Fastqs/`; `Referencia.fasta` y `Transcrito_a_Gen.tsv` en `Datos_Profesor/TallerGrupal_Ficheros/`. Escribe en `Datos_Paso2/` |
 | `02_Tximport.R` | Se ejecuta desde la misma carpeta, después del anterior |
-| `03_Figuras.R` | Nada: los valores están escritos en el propio script |
 | `03_DESeq2.R` | Carpeta `Datos_paso3/` con `tximport_object.rds` y `Metadata.csv` (de `data/processed/`). Escribe en `Resultados/` |
 | `EdgeR` | En la carpeta de trabajo: `Metadata.csv`, `Gene_counts.csv`, `Gene_length.csv`, `Gene_TPM.csv` (de `results/02_cuantificacion/Tximport_results/`) y `DESeq2_resultados_completos.csv` |
 | `EnrichR - Bubble + Net` | Conexión a internet. Hay que cambiar la ruta de salida de la última línea |
@@ -121,9 +120,5 @@ El detalle de los paquetes está en los archivos `sessionInfo` de `results/`.
 ## Limitaciones
 
 - Muestra muy pequeña (2 frente a 3) y datos simulados.
-- La edad está confundida con el grupo: los dos individuos obesos son hombres adultos y los tres con normopeso son menores.
+- Los dos individuos obesos son hombres adultos y los tres con normopeso son menores.
 - Panel dirigido de 37 genes: no es un análisis de transcriptoma completo.
-
-## Licencia
-
-GPL-3.0. Ver el archivo `LICENSE`.
